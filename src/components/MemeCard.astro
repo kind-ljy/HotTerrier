@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  meme: CollectionEntry<"memes">;
+}
+
+const { meme } = Astro.props;
+const { data, id } = meme;
+---
+
+<a href={`/memes/${id}`} class="card block p-5 group h-full">
+  <div class="flex items-start justify-between gap-2 mb-2">
+    <h3 class="font-bold text-lg leading-tight group-hover:neon-text-purple transition-colors">
+      {data.title}
+    </h3>
+    {data.heat !== undefined && (
+      <span class="font-mono text-xs text-[var(--color-neon-pink)] shrink-0">
+        🔥 {data.heat}
+      </span>
+    )}
+  </div>
+
+  {data.aliases && data.aliases.length > 0 && (
+    <div class="text-xs text-[var(--color-text-muted)] font-mono mb-3 truncate">
+      别名: {data.aliases.slice(0, 3).join(" / ")}
+    </div>
+  )}
+
+  <p class="text-sm text-[var(--color-text-secondary)] leading-relaxed line-clamp-2 mb-4">
+    {data.tldr}
+  </p>
+
+  <div class="flex flex-wrap gap-1.5">
+    <span class="tag tag-neon">{data.category}</span>
+    {data.tags?.slice(0, 2).map((t) => (
+      <span class="tag">#{t}</span>
+    ))}
+  </div>
+</a>

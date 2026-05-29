@@ -1,0 +1,233 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import MemeCard from "../../components/MemeCard.astro";
+import InfoBlock from "../../components/InfoBlock.astro";
+import { render } from "astro:content";
+import { getAllMemes, sentimentEmoji, sentimentLabel } from "../../lib/memes";
+
+export async function getStaticPaths() {
+  const memes = await getAllMemes();
+  return memes.map((meme) => ({
+    params: { id: meme.id },
+    props: { meme, allMemes: memes },
+  }));
+}
+
+const { meme, allMemes } = Astro.props;
+const { Content } = await render(meme);
+
+const related = (meme.data.related ?? [])
+  .map((rid: string) => allMemes.find((m: any) => m.id === rid))
+  .filter(Boolean);
+---
+
+<Layout title={`${meme.data.title} · HotTerrier`} description={meme.data.tldr}>
+  <article class="max-w-3xl mx-auto px-6 py-12">
+    {/* 面包屑 */}
+    <nav class="font-mono text-xs text-[var(--color-text-muted)] mb-8">
+      <a href="/" class="hover:text-[var(--color-neon-purple)]">首页</a>
+      <span class="mx-2">/</span>
+      <a href="/memes" class="hover:text-[var(--color-neon-purple)]">梗库</a>
+      <span class="mx-2">/</span>
+      <span>{meme.data.title}</span>
+    </nav>
+
+    {/* 标题区 */}
+    <header class="mb-8">
+      <div class="flex items-baseline gap-3 flex-wrap mb-3">
+        <h1
+          class="text-4xl sm:text-5xl font-black tracking-tight glitch"
+          data-text={meme.data.title}
+        >
+          {meme.data.title}
+        </h1>
+        {meme.data.heat !== undefined && (
+          <span class="font-mono text-sm text-[var(--color-neon-pink)]">
+            🔥 {meme.data.heat}
+          </span>
+        )}
+      </div>
+
+      {meme.data.aliases.length > 0 && (
+        <div class="flex flex-wrap gap-2 mb-4 items-center">
+          <span class="text-sm text-[var(--color-text-muted)] font-mono">别名:</span>
+          {meme.data.aliases.map((alias: string) => (
+            <span class="tag">{alias}</span>
+          ))}
+        </div>
+      )}
+
+      {/* TL;DR */}
+      <div class="card neon-glow-purple p-5 mt-6">
+        <div class="font-mono text-xs text-[var(--color-neon-purple)] mb-2">
+          // TL;DR
+        </div>
+        <p class="text-lg leading-relaxed">{meme.data.tldr}</p>
+      </div>
+    </header>
+
+    {/* 信息条 */}
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
+      <InfoBlock label="📅 起源" value={meme.data.originDate ?? "—"} />
+      <InfoBlock label="🏷️ 分类" value={meme.data.category} accent />
+      <InfoBlock
+        label={`${sentimentEmoji(meme.data.sentiment)} 情感`}
+        value={sentimentLabel(meme.data.sentiment)}
+      />
+      <InfoBlock label="🕒 流行年代" value={meme.data.era ?? "—"} />
+    </div>
+
+    {meme.data.originSource && (
+      <div class="text-sm text-[var(--color-text-muted)] mb-8">
+        <span class="font-mono">出处：</span>
+        {meme.data.originUrl ? (
+          <a
+            href={meme.data.originUrl}
+            target="_blank"
+            rel="noopener"
+            class="text-[var(--color-neon-purple)] hover:underline"
+          >
+            {meme.data.originSource} ↗
+          </a>
+        ) : (
+          <span>{meme.data.originSource}</span>
+        )}
+      </div>
+    )}
+
+    {/* Markdown 正文 */}
+    <div class="markdown-body mb-12">
+      <Content />
+    </div>
+
+    {/* 使用场景 */}
+    {meme.data.usageScenarios.length > 0 && (
+      <section class="mb-10">
+        <h2 class="font-mono text-lg text-[var(--color-neon-green)] border-l-2 border-[var(--color-neon-green)] pl-3 mb-4">
+          🎯 使用场景
+        </h2>
+        <ul class="space-y-2">
+          {meme.data.usageScenarios.map((scenario: string) => (
+            <li class="flex gap-2 items-start">
+              <span class="text-[var(--color-neon-purple)] font-mono">→</span>
+              <span>{scenario}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {/* 例句 */}
+    {meme.data.examples.length > 0 && (
+      <section class="mb-10">
+        <h2 class="font-mono text-lg text-[var(--color-neon-green)] border-l-2 border-[var(--color-neon-green)] pl-3 mb-4">
+          💬 例句
+        </h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          {meme.data.examples.map((ex: string) => (
+            <blockquote class="card p-4 text-sm italic text-[var(--color-text-secondary)]">
+              "{ex}"
+            </blockquote>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {/* 时间线 */}
+    {meme.data.timeline && meme.data.timeline.length > 0 && (
+      <section class="mb-10">
+        <h2 class="font-mono text-lg text-[var(--color-neon-green)] border-l-2 border-[var(--color-neon-green)] pl-3 mb-4">
+          📆 走红时间线
+        </h2>
+        <ol class="space-y-3 border-l-2 border-[var(--color-border)] pl-5">
+          {meme.data.timeline.map((t: { date: string; event: string }) => (
+            <li class="relative">
+              <span class="absolute -left-[27px] top-1 w-3 h-3 rounded-full bg-[var(--color-neon-purple)] neon-glow-purple"></span>
+              <div class="font-mono text-xs text-[var(--color-neon-purple)]">
+                {t.date}
+              </div>
+              <div class="text-sm">{t.event}</div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {/* 标签 */}
+    {meme.data.tags.length > 0 && (
+      <section class="mb-12">
+        <div class="flex flex-wrap gap-2">
+          {meme.data.tags.map((t: string) => (
+            <span class="tag">#{t}</span>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {/* 相关梗 */}
+    {related.length > 0 && (
+      <section class="border-t border-[var(--color-border)] pt-10">
+        <h2 class="font-mono text-lg text-[var(--color-neon-green)] mb-5">
+          🔗 相关梗
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {related.map((m: any) => <MemeCard meme={m} />)}
+        </div>
+      </section>
+    )}
+  </article>
+</Layout>
+
+<style>
+  .markdown-body :global(h2) {
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    color: var(--color-neon-green);
+    margin: 2.5rem 0 1rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--color-neon-green);
+  }
+  .markdown-body :global(h3) {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 1.5rem 0 0.5rem;
+    color: var(--color-text-primary);
+  }
+  .markdown-body :global(p) {
+    margin: 0.85em 0;
+    line-height: 1.8;
+    color: var(--color-text-secondary);
+  }
+  .markdown-body :global(ul),
+  .markdown-body :global(ol) {
+    margin: 0.85em 0;
+    padding-left: 1.4em;
+    color: var(--color-text-secondary);
+  }
+  .markdown-body :global(li) {
+    margin: 0.3em 0;
+  }
+  .markdown-body :global(strong) {
+    color: var(--color-neon-pink);
+    font-weight: 700;
+  }
+  .markdown-body :global(a) {
+    color: var(--color-neon-purple);
+    text-decoration: underline;
+    text-decoration-color: rgba(176, 102, 255, 0.4);
+  }
+  .markdown-body :global(code) {
+    background: var(--color-bg-elevated);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .markdown-body :global(blockquote) {
+    border-left: 2px solid var(--color-neon-purple);
+    padding-left: 1em;
+    color: var(--color-text-muted);
+    font-style: italic;
+    margin: 1em 0;
+  }
+</style>

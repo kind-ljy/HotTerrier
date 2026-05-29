@@ -1,0 +1,111 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MemeCard from "../components/MemeCard.astro";
+import {
+  getAllMemes,
+  sortByHeat,
+  sortByDate,
+  groupByCategory,
+} from "../lib/memes";
+
+const memes = await getAllMemes();
+const hot = sortByHeat(memes).slice(0, 6);
+const recent = sortByDate(memes).slice(0, 4);
+const categories = groupByCategory(memes);
+---
+
+<Layout>
+  <!-- Hero -->
+  <section class="grid-bg border-b border-[var(--color-border)]">
+    <div class="max-w-5xl mx-auto px-6 py-20 sm:py-28 text-center">
+      <p class="font-mono text-xs tracking-widest text-[var(--color-neon-purple)] mb-4">
+        // HOT_TERRIER · 网络梗百科 · v0.1
+      </p>
+      <h1
+        class="glitch text-4xl sm:text-6xl font-black tracking-tight mb-6"
+        data-text="不懂梗？这里全都有"
+      >
+        不懂梗？这里全都有
+      </h1>
+      <p class="text-[var(--color-text-secondary)] text-base sm:text-lg max-w-2xl mx-auto mb-10">
+        网络热梗与名场面汇总科普 —— 让"不冲浪"的你也能轻松看懂朋友圈、弹幕和评论区。
+      </p>
+
+      <!-- 翻译器入口 -->
+      <a
+        href="/translate"
+        class="card inline-flex items-center gap-3 px-6 py-4 neon-glow-purple group hover:neon-glow-green"
+      >
+        <span class="text-2xl">🔍</span>
+        <span class="text-left">
+          <span class="block font-bold">一键翻译</span>
+          <span class="block text-xs text-[var(--color-text-muted)] font-mono">
+            粘一段含黑话的话，我帮你看懂 →
+          </span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 本周热梗 -->
+  <section class="max-w-6xl mx-auto px-6 py-16">
+    <div class="flex items-baseline justify-between mb-8">
+      <h2 class="text-2xl font-bold flex items-center gap-3">
+        <span class="text-3xl">🔥</span>
+        <span>本周热梗</span>
+      </h2>
+      <a href="/memes" class="text-sm text-[var(--color-neon-purple)] hover:underline font-mono">
+        查看全部 →
+      </a>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {hot.map((m) => <MemeCard meme={m} />)}
+    </div>
+  </section>
+
+  <!-- 最新收录 -->
+  {recent.length > 0 && (
+    <section class="max-w-6xl mx-auto px-6 py-8">
+      <h2 class="text-2xl font-bold flex items-center gap-3 mb-8">
+        <span class="text-3xl">🆕</span>
+        <span>最新收录</span>
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {recent.map((m) => <MemeCard meme={m} />)}
+      </div>
+    </section>
+  )}
+
+  <!-- 按分类逛 -->
+  <section class="max-w-6xl mx-auto px-6 py-16">
+    <h2 class="text-2xl font-bold flex items-center gap-3 mb-8">
+      <span class="text-3xl">📚</span>
+      <span>按分类逛</span>
+    </h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      {[...categories.entries()].map(([cat, list]) => (
+        <a
+          href={`/categories/${encodeURIComponent(cat)}`}
+          class="card p-5 text-center"
+        >
+          <div class="text-3xl mb-2">
+            {cat === "游戏" && "🎮"}
+            {cat === "影视" && "🎬"}
+            {cat === "二次元" && "🌸"}
+            {cat === "抽象" && "🌀"}
+            {cat === "职场" && "💼"}
+            {cat === "饭圈" && "💖"}
+            {cat === "古早" && "📼"}
+            {cat === "弹幕" && "💬"}
+            {cat === "网络流行语" && "🌐"}
+            {cat === "其他" && "✨"}
+          </div>
+          <div class="font-bold mb-1">{cat}</div>
+          <div class="text-xs text-[var(--color-text-muted)] font-mono">
+            {list.length} 个梗
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</Layout>

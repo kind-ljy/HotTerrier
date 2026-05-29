@@ -1,0 +1,34 @@
+---
+const navItems = [
+  { href: "/", label: "首页" },
+  { href: "/memes", label: "梗库" },
+  { href: "/translate", label: "翻译器" },
+  { href: "/about", label: "关于" },
+];
+---
+
+<header class="sticky top-0 z-50 border-b border-[var(--color-border)] backdrop-blur-md bg-[rgba(10,10,15,0.7)]">
+  <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2 group">
+      <span class="text-2xl">🔥</span>
+      <span
+        class="font-mono font-bold text-lg tracking-tight glitch"
+        data-text="HotTerrier"
+      >HotTerrier</span>
+      <span class="hidden sm:inline text-xs text-[var(--color-text-muted)] font-mono ml-1">
+        / 梗百科
+      </span>
+    </a>
+
+    <nav class="flex items-center gap-1 sm:gap-2">
+      {navItems.map((item) => (
+        <a
+          href={item.href}
+          class="px-3 py-1.5 rounded-md text-sm hover:text-[var(--color-neon-purple)] hover:bg-[rgba(176,102,255,0.08)] transition-colors"
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>

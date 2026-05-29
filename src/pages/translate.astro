@@ -1,0 +1,301 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getAllMemes, toTrieEntries } from "../lib/memes";
+
+const memes = await getAllMemes();
+const trieEntries = toTrieEntries(memes);
+
+// 序列化到客户端
+const dataJson = JSON.stringify(trieEntries);
+---
+
+<Layout title="梗翻译器 · HotTerrier" description="粘一段含黑话的话，我帮你看懂">
+  <section class="max-w-3xl mx-auto px-6 py-12">
+    <header class="mb-8 text-center">
+      <p class="font-mono text-xs text-[var(--color-neon-purple)] mb-2">
+        // MEME_TRANSLATOR
+      </p>
+      <h1 class="glitch text-4xl font-black mb-3" data-text="梗翻译器">
+        🔍 梗翻译器
+      </h1>
+      <p class="text-[var(--color-text-secondary)]">
+        粘一段含网络黑话的文字，我帮你高亮所有梗并解释
+      </p>
+    </header>
+
+    <div class="card p-5 mb-6">
+      <label class="block font-mono text-xs text-[var(--color-text-muted)] mb-2">
+        // INPUT
+      </label>
+      <textarea
+        id="input"
+        class="w-full bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-lg p-4 text-[var(--color-text-primary)] font-sans resize-y min-h-[120px] focus:outline-none focus:border-[var(--color-neon-purple)] focus:ring-1 focus:ring-[var(--color-neon-purple)]"
+        placeholder="例如：这开头典中典了，666 这操作我看不懂，他作业还没写完芭比Q了..."
+      ></textarea>
+
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button id="btn-translate" type="button" class="btn-primary">
+          🔍 翻译
+        </button>
+        <button id="btn-clear" type="button" class="btn-ghost">
+          清空
+        </button>
+        <button id="btn-sample" type="button" class="btn-ghost">
+          来个示例
+        </button>
+      </div>
+    </div>
+
+    {/* 输出区 */}
+    <div class="card p-5">
+      <label class="block font-mono text-xs text-[var(--color-text-muted)] mb-3">
+        // OUTPUT · 命中梗将以
+        <span class="text-[var(--color-neon-purple)]">紫色高亮</span>
+      </label>
+      <div
+        id="output"
+        class="text-base leading-loose min-h-[80px] whitespace-pre-wrap"
+      >
+        <span class="text-[var(--color-text-muted)] italic">
+          翻译结果会显示在这里 ...
+        </span>
+      </div>
+      <div
+        id="hit-summary"
+        class="hidden mt-5 pt-5 border-t border-[var(--color-border)]"
+      ></div>
+    </div>
+
+    {/* 浮卡 */}
+    <div
+      id="popover"
+      class="hidden fixed z-50 max-w-xs card neon-glow-purple p-4 pointer-events-none"
+    >
+      <div id="pop-title" class="font-bold text-base mb-1 neon-text-purple"></div>
+      <div id="pop-cat" class="font-mono text-xs text-[var(--color-text-muted)] mb-2"></div>
+      <div id="pop-tldr" class="text-sm text-[var(--color-text-secondary)]"></div>
+      <div class="text-xs text-[var(--color-neon-green)] font-mono mt-3">
+        点击查看完整释义 →
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .btn-primary {
+    background: var(--color-neon-purple);
+    color: var(--color-bg-primary);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-primary:hover {
+    background: var(--color-neon-pink);
+    box-shadow: 0 0 20px rgba(255, 102, 204, 0.4);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-text-secondary);
+    padding: 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-neon-purple);
+    color: var(--color-neon-purple);
+  }
+</style>
+
+<script is:inline define:vars={{ dataJson }}>
+  // ========== Trie 实现（运行在浏览器） ==========
+  const entries = JSON.parse(dataJson);
+
+  function buildTrie(list) {
+    const root = { children: new Map() };
+    for (const e of list) {
+      const terms = [e.title, ...(e.aliases || [])];
+      const meme = {
+        id: e.id,
+        title: e.title,
+        tldr: e.tldr,
+        category: e.category,
+      };
+      for (const term of terms) {
+        if (!term) continue;
+        const lower = term.toLowerCase();
+        let node = root;
+        for (const ch of lower) {
+          if (!node.children.has(ch)) {
+            node.children.set(ch, { children: new Map() });
+          }
+          node = node.children.get(ch);
+        }
+        if (!node.match) {
+          node.match = meme;
+        }
+      }
+    }
+    return root;
+  }
+
+  function translate(text, trie) {
+    const tokens = [];
+    const lower = text.toLowerCase();
+    const n = text.length;
+    let i = 0;
+    let buffer = "";
+
+    while (i < n) {
+      let node = trie;
+      let lastMatch = null;
+      let j = i;
+      while (j < n) {
+        const ch = lower[j];
+        const next = node.children.get(ch);
+        if (!next) break;
+        node = next;
+        j++;
+        if (node.match) {
+          lastMatch = { meme: node.match, len: j - i };
+        }
+      }
+      if (lastMatch) {
+        if (buffer) {
+          tokens.push({ type: "text", text: buffer });
+          buffer = "";
+        }
+        tokens.push({
+          type: "hit",
+          text: text.slice(i, i + lastMatch.len),
+          meme: lastMatch.meme,
+        });
+        i += lastMatch.len;
+      } else {
+        buffer += text[i];
+        i++;
+      }
+    }
+    if (buffer) tokens.push({ type: "text", text: buffer });
+    return tokens;
+  }
+
+  // ========== 渲染 ==========
+  const trie = buildTrie(entries);
+
+  const $input = document.getElementById("input");
+  const $output = document.getElementById("output");
+  const $summary = document.getElementById("hit-summary");
+  const $btnTranslate = document.getElementById("btn-translate");
+  const $btnClear = document.getElementById("btn-clear");
+  const $btnSample = document.getElementById("btn-sample");
+  const $pop = document.getElementById("popover");
+  const $popTitle = document.getElementById("pop-title");
+  const $popCat = document.getElementById("pop-cat");
+  const $popTldr = document.getElementById("pop-tldr");
+
+  function escapeHtml(s) {
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function render(text) {
+    if (!text.trim()) {
+      $output.innerHTML =
+        '<span class="text-[var(--color-text-muted)] italic">翻译结果会显示在这里 ...</span>';
+      $summary.classList.add("hidden");
+      return;
+    }
+    const tokens = translate(text, trie);
+    const seen = new Map(); // id -> meme
+    const html = tokens
+      .map((t) => {
+        if (t.type === "text") return escapeHtml(t.text);
+        seen.set(t.meme.id, t.meme);
+        return `<a href="/memes/${encodeURIComponent(t.meme.id)}" class="meme-hit" data-id="${t.meme.id}">${escapeHtml(t.text)}</a>`;
+      })
+      .join("");
+    $output.innerHTML = html;
+
+    if (seen.size === 0) {
+      $summary.innerHTML =
+        '<div class="text-sm text-[var(--color-text-muted)]">没识别出梗，可能你的句子很正常 ✨</div>';
+      $summary.classList.remove("hidden");
+    } else {
+      const items = [...seen.values()]
+        .map(
+          (m) => `
+          <a href="/memes/${encodeURIComponent(m.id)}" class="card block p-4 hover:no-underline">
+            <div class="flex items-baseline gap-2 mb-1">
+              <span class="font-bold neon-text-purple">${escapeHtml(m.title)}</span>
+              <span class="tag text-[10px]">${escapeHtml(m.category)}</span>
+            </div>
+            <div class="text-sm text-[var(--color-text-secondary)]">${escapeHtml(m.tldr)}</div>
+          </a>`
+        )
+        .join("");
+      $summary.innerHTML = `
+        <div class="font-mono text-xs text-[var(--color-neon-green)] mb-3">
+          // 命中 ${seen.size} 个梗
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items}</div>
+      `;
+      $summary.classList.remove("hidden");
+    }
+    bindPopover();
+  }
+
+  function bindPopover() {
+    const hits = $output.querySelectorAll(".meme-hit");
+    hits.forEach((el) => {
+      el.addEventListener("mouseenter", (e) => {
+        const id = el.dataset.id;
+        const meme = entries.find((x) => x.id === id);
+        if (!meme) return;
+        $popTitle.textContent = meme.title;
+        $popCat.textContent = `// ${meme.category}`;
+        $popTldr.textContent = meme.tldr;
+        $pop.classList.remove("hidden");
+        positionPop(e);
+      });
+      el.addEventListener("mousemove", positionPop);
+      el.addEventListener("mouseleave", () => $pop.classList.add("hidden"));
+    });
+  }
+
+  function positionPop(e) {
+    const rect = $pop.getBoundingClientRect();
+    let x = e.clientX + 14;
+    let y = e.clientY + 14;
+    if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - 14;
+    if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - 14;
+    $pop.style.left = `${x}px`;
+    $pop.style.top = `${y}px`;
+  }
+
+  $btnTranslate.addEventListener("click", () => render($input.value));
+  $btnClear.addEventListener("click", () => {
+    $input.value = "";
+    render("");
+  });
+  $btnSample.addEventListener("click", () => {
+    const samples = [
+      "这开头典中典了，666 兄弟，又是发癫的一天，作业还没写完芭比Q了。",
+      "周杰伦 yyds！这首歌真的太典了。",
+      "对线就要用发癫文学，正常说话他听不懂！6！",
+    ];
+    const s = samples[Math.floor(Math.random() * samples.length)];
+    $input.value = s;
+    render(s);
+  });
+  // 输入实时翻译
+  $input.addEventListener("input", () => render($input.value));
+</script>

@@ -1,0 +1,17 @@
+---
+interface Props {
+  label: string;
+  value: string;
+  accent?: boolean;
+}
+const { label, value, accent = false } = Astro.props;
+---
+
+<div class={`card p-3 ${accent ? "border-[var(--color-neon-purple)]" : ""}`}>
+  <div class="font-mono text-[10px] tracking-wider text-[var(--color-text-muted)] mb-1 uppercase">
+    {label}
+  </div>
+  <div class={`text-sm font-bold ${accent ? "text-[var(--color-neon-purple)]" : ""}`}>
+    {value}
+  </div>
+</div>

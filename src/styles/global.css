@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/* ============================================
+   抽象赛博风 - Design Tokens
+   ============================================ */
+@theme {
+  /* 字体 */
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+
+  /* 配色：背景 */
+  --color-bg-primary: #0a0a0f;
+  --color-bg-secondary: #14141f;
+  --color-bg-card: #1a1a26;
+  --color-bg-elevated: #20202e;
+
+  /* 配色：文字 */
+  --color-text-primary: #e8e8f0;
+  --color-text-secondary: #b8b8c8;
+  --color-text-muted: #8888a0;
+
+  /* 配色：霓虹强调色 */
+  --color-neon-purple: #b066ff;
+  --color-neon-green: #66ffb0;
+  --color-neon-pink: #ff66cc;
+  --color-neon-cyan: #66e8ff;
+  --color-neon-yellow: #ffeb66;
+
+  /* 配色：边框 */
+  --color-border: #2a2a3a;
+  --color-border-bright: #3a3a55;
+
+  /* 情感色调 */
+  --color-sentiment-positive: #66ffb0;
+  --color-sentiment-negative: #ff6b8a;
+  --color-sentiment-neutral: #8888a0;
+  --color-sentiment-ironic: #b066ff;
+}
+
+/* ============================================
+   全局基础
+   ============================================ */
+html {
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(176, 102, 255, 0.08), transparent 50%),
+    radial-gradient(ellipse at 80% 100%, rgba(102, 255, 176, 0.05), transparent 50%),
+    var(--color-bg-primary);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--color-neon-purple);
+  color: var(--color-bg-primary);
+}
+
+/* ============================================
+   组件样式（utility 风格的复合类）
+   ============================================ */
+
+/* 故障字体效果（轻量） */
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glitch::before {
+  color: var(--color-neon-purple);
+  transform: translate(2px, 0);
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+}
+.glitch::after {
+  color: var(--color-neon-green);
+  transform: translate(-2px, 0);
+  mix-blend-mode: screen;
+  opacity: 0.5;
+  clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+}
+
+/* 霓虹辉光 */
+.neon-glow-purple {
+  box-shadow:
+    0 0 12px rgba(176, 102, 255, 0.25),
+    0 0 32px rgba(176, 102, 255, 0.10);
+}
+.neon-glow-green {
+  box-shadow:
+    0 0 12px rgba(102, 255, 176, 0.25),
+    0 0 32px rgba(102, 255, 176, 0.10);
+}
+.neon-text-purple {
+  color: var(--color-neon-purple);
+  text-shadow: 0 0 12px rgba(176, 102, 255, 0.45);
+}
+.neon-text-green {
+  color: var(--color-neon-green);
+  text-shadow: 0 0 12px rgba(102, 255, 176, 0.45);
+}
+
+/* 卡片基础 */
+.card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: all 0.18s ease;
+}
+.card:hover {
+  border-color: var(--color-neon-purple);
+  box-shadow:
+    0 0 0 1px rgba(176, 102, 255, 0.4),
+    0 8px 32px rgba(176, 102, 255, 0.12);
+  transform: translateY(-2px);
+}
+
+/* 标签 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.tag-neon {
+  border-color: var(--color-neon-purple);
+  color: var(--color-neon-purple);
+  background: rgba(176, 102, 255, 0.08);
+}
+
+/* 翻译器命中词 */
+.meme-hit {
+  display: inline-block;
+  padding: 0 4px;
+  margin: 0 1px;
+  border-radius: 4px;
+  background: rgba(176, 102, 255, 0.12);
+  border-bottom: 1.5px solid var(--color-neon-purple);
+  color: var(--color-neon-purple);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+.meme-hit:hover {
+  background: rgba(176, 102, 255, 0.25);
+  text-shadow: 0 0 8px rgba(176, 102, 255, 0.6);
+}
+
+/* 网格背景（cyber 感） */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(176, 102, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(176, 102, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-bright);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-neon-purple);
+}
